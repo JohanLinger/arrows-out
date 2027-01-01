@@ -1,0 +1,9 @@
+{
+  "name": "Arrows Out",
+  "short_name": "Arrows Out",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#1e293b",
+  "orientation": "portrait"
+}
