@@ -7,9 +7,6 @@ interface BoardProps {
     onArrowClick: (id: string) => void;
 }
 
-const CELL_SIZE = 60;
-const PADDING = 24;
-
 function buildArrowHeadPoints(
     x: number,
     y: number,
@@ -29,10 +26,17 @@ function buildArrowHeadPoints(
 }
 
 export function Board({ grid, arrows, hintedArrowId, onArrowClick }: BoardProps) {
-    const width = grid.cols * CELL_SIZE + PADDING * 2;
-    const height = grid.rows * CELL_SIZE + PADDING * 2;
+    const cellSize = Math.min(60, Math.floor(800 / Math.max(grid.cols, grid.rows, 10)));
+    const padding = Math.max(12, Math.floor(cellSize * 0.4));
+    
+    const width = grid.cols * cellSize + padding * 2;
+    const height = grid.rows * cellSize + padding * 2;
+    const arrowHeadSize = Math.max(4, Math.floor(cellSize * 0.18));
+    const strokeWidth = Math.max(2, Math.floor(cellSize * 0.13));
 
-    const toPx = (val: number) => PADDING + val * CELL_SIZE + CELL_SIZE / 2;
+    const toPx = (val: number) => padding + val * cellSize + cellSize / 2;
+
+    const visibleArrows = arrows.filter((a) => a.status !== 'removed');
 
     return (
         <div
@@ -42,35 +46,33 @@ export function Board({ grid, arrows, hintedArrowId, onArrowClick }: BoardProps)
                 boxShadow: '0 8px 30px rgba(15, 23, 42, 0.08)',
                 padding: 12,
                 display: 'inline-block',
-                touchAction: 'manipulation',
+                touchAction: 'none',
             }}
         >
             <svg
                 viewBox={`0 0 ${width} ${height}`}
                 style={{
-                    width: 'min(90vw, 420px)',
+                    width: 'min(95vw, 800px)',
                     height: 'auto',
                     display: 'block',
                     overflow: 'hidden',
                 }}
             >
-                {/* Subtle grid dots */}
-                {Array.from({ length: grid.rows }).map((_, r) =>
+                {/* Subtle grid dots - only render if the grid is small enough to avoid lag */}
+                {grid.cols <= 40 && Array.from({ length: grid.rows }).map((_, r) =>
                     Array.from({ length: grid.cols }).map((__, c) => (
                         <circle
                             key={`dot-${r}-${c}`}
                             cx={toPx(c)}
                             cy={toPx(r)}
-                            r={2.5}
+                            r={cellSize * 0.04}
                             fill="#e2e8f0"
                         />
                     ))
                 )}
 
                 {/* Arrows */}
-                {arrows
-                    .filter((a) => a.status !== 'removed')
-                    .map((arrow) => {
+                {visibleArrows.map((arrow) => {
                         const pathD = arrow.segments
                             .map((p, i) => `${i === 0 ? 'M' : 'L'} ${toPx(p.x)} ${toPx(p.y)}`)
                             .join(' ');
@@ -106,7 +108,7 @@ export function Board({ grid, arrows, hintedArrowId, onArrowClick }: BoardProps)
                                     d={pathD}
                                     fill="none"
                                     stroke="transparent"
-                                    strokeWidth={30}
+                                    strokeWidth={cellSize * 0.5}
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
                                 />
@@ -116,14 +118,14 @@ export function Board({ grid, arrows, hintedArrowId, onArrowClick }: BoardProps)
                                     d={pathD}
                                     fill="none"
                                     stroke={color}
-                                    strokeWidth={isHinted ? 10 : 8}
+                                    strokeWidth={isHinted ? strokeWidth + 2 : strokeWidth}
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
                                 />
 
                                 {/* Arrow head */}
                                 <polygon
-                                    points={buildArrowHeadPoints(headX, headY, arrow.direction)}
+                                    points={buildArrowHeadPoints(headX, headY, arrow.direction, arrowHeadSize)}
                                     fill={color}
                                 />
                             </g>

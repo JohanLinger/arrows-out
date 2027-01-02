@@ -26,13 +26,16 @@ export function getArrowDirection(segments: Point[]): Direction {
 export function isArrowFree(
   target: Arrow,
   allArrows: Arrow[],
-  grid: GridSize
+  grid: GridSize,
+  occupiedSet?: Set<string>
 ): boolean {
-  const occupied = new Set<string>();
-  for (const arrow of allArrows) {
-    if (arrow.id === target.id || arrow.status === 'removed') continue;
-    for (const seg of arrow.segments) {
-      occupied.add(`${seg.x},${seg.y}`);
+  const occupied = occupiedSet ?? new Set<string>();
+  if (!occupiedSet) {
+    for (const arrow of allArrows) {
+      if (arrow.id === target.id || arrow.status === 'removed') continue;
+      for (const seg of arrow.segments) {
+        occupied.add(`${seg.x},${seg.y}`);
+      }
     }
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Board } from './components/Board';
-import { generateLevel } from './game/generator';
+import { generateLevel, type Difficulty, DIFFICULTY_CONFIGS } from './game/generator';
 import {
   isArrowFree,
   isArrowOffBoard,
@@ -12,11 +12,12 @@ import './App.css';
 const MAX_LIVES = 3;
 
 export default function App() {
+  const [difficulty, setDifficulty] = useState<Difficulty>('Size 1');
   const [levelNumber, setLevelNumber] = useState(1);
   const [{ grid, arrows }, setLevel] = useState<{
     grid: GridSize;
     arrows: Arrow[];
-  }>(() => generateLevel(1));
+  }>(() => generateLevel(1, 'Size 1'));
 
   const [lives, setLives] = useState(MAX_LIVES);
   const [hintedArrowId, setHintedArrowId] = useState<string | null>(null);
@@ -35,26 +36,28 @@ export default function App() {
     if (!anyMoving) return;
 
     const timer = window.setTimeout(() => {
-      setLevel((prev) => ({
-        ...prev,
-        arrows: prev.arrows.map((arrow) => {
+      setLevel((prev) => {
+        const nextArrows: Arrow[] = prev.arrows.map((arrow) => {
           if (arrow.status !== 'moving') return arrow;
           const next = stepArrowForward(arrow);
           if (isArrowOffBoard(next, prev.grid)) {
             return { ...next, status: 'removed' };
           }
           return next;
-        }),
-      }));
+        });
+        return { ...prev, arrows: nextArrows };
+      });
     }, 65);
 
     return () => window.clearTimeout(timer);
   }, [arrows]);
 
-  function loadLevel(num: number) {
+  function loadLevel(num: number, diff: Difficulty = difficulty) {
     const safeNum = Math.max(1, num);
+    const actualDiff = num === 1 && diff !== difficulty ? diff : difficulty;
     setLevelNumber(safeNum);
-    setLevel(generateLevel(safeNum));
+    setDifficulty(actualDiff);
+    setLevel(generateLevel(safeNum, actualDiff));
     setLives(MAX_LIVES);
     setHintedArrowId(null);
     setHistory([]);
@@ -128,6 +131,20 @@ export default function App() {
   return (
       <div className="app">
         <header className="top-bar">
+          <div className="difficulty-selector">
+            <select
+                className="pill select-pill"
+                value={difficulty}
+                onChange={(e) => loadLevel(1, e.target.value as Difficulty)}
+            >
+              {(Object.keys(DIFFICULTY_CONFIGS) as Difficulty[]).map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+              ))}
+            </select>
+          </div>
+
           <div className="pill-group">
             <button
                 className="btn"
